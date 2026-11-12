@@ -1,9 +1,48 @@
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+import json
+from unittest.mock import patch
 
 from perf_lab import compare, compare_summaries, summarize
+from perf_lab.__main__ import main
 
 
 class SummaryTests(unittest.TestCase):
+    def test_cli_compares_candidate_samples(self) -> None:
+        output = StringIO()
+        with patch(
+            "sys.argv",
+            [
+                "perf-lab", "10", "10", "--candidate", "12", "12",
+                "--practical-threshold", "0.1",
+            ],
+        ):
+            with redirect_stdout(output):
+                main()
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["baseline"]["median"], 10)
+        self.assertEqual(payload["candidate"]["median"], 12)
+        self.assertEqual(payload["comparison"]["outcome"], "slower")
+        self.assertEqual(payload["comparison"]["practical_threshold"], 0.1)
+
+    def test_cli_preserves_single_run_output(self) -> None:
+        output = StringIO()
+        with patch("sys.argv", ["perf-lab", "1", "2"]):
+            with redirect_stdout(output):
+                main()
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["median"], 1.5)
+        self.assertNotIn("comparison", payload)
+
+    def test_cli_reports_uncomparable_zero_baseline(self) -> None:
+        errors = StringIO()
+        with patch("sys.argv", ["perf-lab", "0", "0", "--candidate", "1", "1"]):
+            with redirect_stderr(errors), self.assertRaises(SystemExit) as exit_context:
+                main()
+        self.assertEqual(exit_context.exception.code, 2)
+        self.assertIn("baseline median must be greater than zero", errors.getvalue())
+
     def test_summarizes_samples(self) -> None:
         result = summarize([4, 1, 3, 2])
         self.assertEqual(result.count, 4)

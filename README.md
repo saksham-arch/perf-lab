@@ -9,10 +9,16 @@ significance.
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests
 PYTHONPATH=src python3 -m perf_lab 0.101 0.099 0.105 0.100
+PYTHONPATH=src python3 -m perf_lab 0.101 0.099 0.105 0.100 --candidate 0.098 0.097 0.101 0.099
 ```
 
 All input values must use the same unit. Percentiles use the nearest-rank
 definition, which keeps results deterministic for small benchmark samples.
+Use `--candidate` to include both summaries and their comparison in JSON.
+`--practical-threshold` sets the relative change treated as material (default
+`0.05`) for the median and p95 outcome labels. A baseline with zero median
+cannot be compared as a relative change. The command reports observed
+differences; it does not infer causality or statistical significance.
 Relative MAD divides MAD by the median so dispersion can be compared across
 different timing scales. It is reported as `null` when the median is zero,
 where that ratio is undefined.
