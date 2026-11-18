@@ -156,6 +156,17 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(comparison.baseline_interquartile_range, 2)
         self.assertEqual(comparison.candidate_interquartile_range, 10)
         self.assertEqual(comparison.interquartile_range_difference, 8)
+        self.assertAlmostEqual(
+            comparison.relative_interquartile_range_difference, 8 / 11
+        )
+
+    def test_relative_iqr_difference_accounts_for_timing_scale(self) -> None:
+        comparison = compare_summaries(
+            summarize([10, 10, 12, 14]),
+            summarize([20, 20, 24, 28]),
+        )
+        self.assertEqual(comparison.interquartile_range_difference, 2)
+        self.assertEqual(comparison.relative_interquartile_range_difference, 0)
 
     def test_dispersion_difference_is_missing_when_ratio_is_undefined(self) -> None:
         comparison = compare_summaries(

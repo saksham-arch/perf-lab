@@ -45,3 +45,7 @@ significance test and is `null` when either median is zero.
 Comparisons also include both interquartile ranges and their difference in the
 input unit. This shows whether the central half of observed timings widened or
 narrowed; it does not account for tail changes or establish significance.
+The comparison also reports each run's IQR divided by its median and the
+candidate-minus-baseline difference. This can distinguish a wider absolute
+spread caused solely by a larger timing scale from greater relative variation.
+The relative difference is `null` if either median is zero.

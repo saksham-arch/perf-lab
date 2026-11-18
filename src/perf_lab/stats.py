@@ -42,6 +42,9 @@ class Comparison:
     baseline_interquartile_range: float
     candidate_interquartile_range: float
     interquartile_range_difference: float
+    baseline_relative_interquartile_range: Optional[float]
+    candidate_relative_interquartile_range: Optional[float]
+    relative_interquartile_range_difference: Optional[float]
 
 
 def _samples(values: Iterable[float]) -> list[float]:
@@ -119,6 +122,13 @@ def compare_summaries(
         and candidate.relative_median_absolute_deviation is not None
         else None
     )
+    relative_iqr_difference = (
+        candidate.relative_interquartile_range
+        - baseline.relative_interquartile_range
+        if baseline.relative_interquartile_range is not None
+        and candidate.relative_interquartile_range is not None
+        else None
+    )
     return Comparison(
         baseline.count,
         candidate.count,
@@ -140,4 +150,7 @@ def compare_summaries(
         baseline.interquartile_range,
         candidate.interquartile_range,
         candidate.interquartile_range - baseline.interquartile_range,
+        baseline.relative_interquartile_range,
+        candidate.relative_interquartile_range,
+        relative_iqr_difference,
     )
