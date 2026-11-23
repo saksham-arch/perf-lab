@@ -48,7 +48,14 @@ class Comparison:
 
 
 def _samples(values: Iterable[float]) -> list[float]:
-    result = [float(value) for value in values]
+    result: list[float] = []
+    for value in values:
+        if isinstance(value, (bool, str, bytes)):
+            raise ValueError("samples must be numeric measurements")
+        try:
+            result.append(float(value))
+        except (TypeError, ValueError, OverflowError) as error:
+            raise ValueError("samples must be numeric measurements") from error
     if not result:
         raise ValueError("at least one sample is required")
     if any(not isfinite(value) or value < 0 for value in result):

@@ -14,6 +14,10 @@ PYTHONPATH=src python3 -m perf_lab 0.101 0.099 0.105 0.100 --candidate 0.098 0.0
 
 All input values must use the same unit. Percentiles use the nearest-rank
 definition, which keeps results deterministic for small benchmark samples.
+
+The Python API accepts numeric measurements and rejects booleans and text
+instead of treating them as timings.
+
 Use `--candidate` to include both summaries and their comparison in JSON.
 `--practical-threshold` sets the relative change treated as material (default
 `0.05`) for the median and p95 outcome labels. A baseline with zero median

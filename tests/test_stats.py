@@ -59,9 +59,12 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(result.maximum, 4)
 
     def test_rejects_invalid_samples(self) -> None:
-        for samples in ([], [-1], [float("inf")]):
+        for samples in ([], [-1], [float("inf")], [True], ["1"], [None]):
             with self.subTest(samples=samples), self.assertRaises(ValueError):
                 summarize(samples)
+
+    def test_accepts_numeric_samples_without_coercing_text(self) -> None:
+        self.assertEqual(summarize([1, 2.5]).median, 1.75)
 
     def test_compares_medians(self) -> None:
         baseline = summarize([10, 10, 10])
