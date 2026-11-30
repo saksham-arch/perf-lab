@@ -10,7 +10,13 @@ significance.
 PYTHONPATH=src python3 -m unittest discover -s tests
 PYTHONPATH=src python3 -m perf_lab 0.101 0.099 0.105 0.100
 PYTHONPATH=src python3 -m perf_lab 0.101 0.099 0.105 0.100 --candidate 0.098 0.097 0.101 0.099
+PYTHONPATH=src python3 -m perf_lab --baseline-file before.txt --candidate-file after.txt
 ```
+
+Sample files contain one numeric measurement per line; blank lines are ignored.
+Provide either positional baseline values or `--baseline-file`. Use either
+`--candidate` or `--candidate-file` for a comparison. Keep the same unit in both
+files and retain the original samples when interpreting a comparison.
 
 All input values must use the same unit. Percentiles use the nearest-rank
 definition, which keeps results deterministic for small benchmark samples.

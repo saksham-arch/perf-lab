@@ -2,6 +2,8 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from perf_lab import compare, compare_summaries, summarize
@@ -9,6 +11,49 @@ from perf_lab.__main__ import main
 
 
 class SummaryTests(unittest.TestCase):
+    def test_cli_reads_baseline_and_candidate_files(self) -> None:
+        with TemporaryDirectory() as directory:
+            baseline = Path(directory) / "before.txt"
+            candidate = Path(directory) / "after.txt"
+            baseline.write_text("10\n\n12\n", encoding="utf-8")
+            candidate.write_text("9\n11\n", encoding="utf-8")
+            output = StringIO()
+            with patch(
+                "sys.argv",
+                [
+                    "perf-lab", "--baseline-file", str(baseline),
+                    "--candidate-file", str(candidate),
+                ],
+            ), redirect_stdout(output):
+                main()
+
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["baseline"]["count"], 2)
+        self.assertEqual(payload["candidate"]["median"], 10)
+        self.assertEqual(payload["comparison"]["outcome"], "faster")
+
+    def test_cli_identifies_invalid_file_sample_line(self) -> None:
+        with TemporaryDirectory() as directory:
+            baseline = Path(directory) / "before.txt"
+            baseline.write_text("10\ninvalid\n", encoding="utf-8")
+            errors = StringIO()
+            with patch(
+                "sys.argv", ["perf-lab", "--baseline-file", str(baseline)]
+            ), redirect_stderr(errors), self.assertRaises(SystemExit) as exit_context:
+                main()
+
+        self.assertEqual(exit_context.exception.code, 2)
+        self.assertIn("line 2 is not a numeric sample", errors.getvalue())
+
+    def test_cli_rejects_duplicate_baseline_sources(self) -> None:
+        errors = StringIO()
+        with patch(
+            "sys.argv", ["perf-lab", "1", "--baseline-file", "before.txt"]
+        ), redirect_stderr(errors), self.assertRaises(SystemExit) as exit_context:
+            main()
+        self.assertEqual(exit_context.exception.code, 2)
+        self.assertIn("but not both", errors.getvalue())
+
     def test_cli_compares_candidate_samples(self) -> None:
         output = StringIO()
         with patch(
