@@ -11,6 +11,53 @@ from perf_lab.__main__ import main
 
 
 class SummaryTests(unittest.TestCase):
+    def test_cli_compares_benchmark_harness_json(self) -> None:
+        with TemporaryDirectory() as directory:
+            baseline = Path(directory) / "before.json"
+            candidate = Path(directory) / "after.json"
+            baseline.write_text(
+                json.dumps(
+                    {"operations_per_sample": 2, "samples_ns_per_operation": [10, 12]}
+                ),
+                encoding="utf-8",
+            )
+            candidate.write_text(
+                json.dumps(
+                    {"operations_per_sample": 4, "samples_ns_per_operation": [9, 11]}
+                ),
+                encoding="utf-8",
+            )
+            output = StringIO()
+            with patch(
+                "sys.argv",
+                [
+                    "perf-lab", "--baseline-benchmark", str(baseline),
+                    "--candidate-benchmark", str(candidate),
+                ],
+            ), redirect_stdout(output):
+                main()
+
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["baseline"]["median"], 11)
+        self.assertEqual(payload["candidate"]["median"], 10)
+        self.assertEqual(payload["comparison"]["outcome"], "faster")
+
+    def test_cli_rejects_benchmark_json_without_normalized_samples(self) -> None:
+        with TemporaryDirectory() as directory:
+            baseline = Path(directory) / "before.json"
+            baseline.write_text('{"samples_ns":[10,12]}', encoding="utf-8")
+            errors = StringIO()
+            with patch(
+                "sys.argv", ["perf-lab", "--baseline-benchmark", str(baseline)]
+            ), redirect_stderr(errors), self.assertRaises(SystemExit) as exit_context:
+                main()
+
+        self.assertEqual(exit_context.exception.code, 2)
+        self.assertIn(
+            "expected benchmark-harness samples_ns_per_operation",
+            errors.getvalue(),
+        )
+
     def test_cli_reads_baseline_and_candidate_files(self) -> None:
         with TemporaryDirectory() as directory:
             baseline = Path(directory) / "before.txt"
@@ -52,7 +99,7 @@ class SummaryTests(unittest.TestCase):
         ), redirect_stderr(errors), self.assertRaises(SystemExit) as exit_context:
             main()
         self.assertEqual(exit_context.exception.code, 2)
-        self.assertIn("but not both", errors.getvalue())
+        self.assertIn("provide one baseline source", errors.getvalue())
 
     def test_cli_compares_candidate_samples(self) -> None:
         output = StringIO()

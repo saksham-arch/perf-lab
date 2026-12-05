@@ -21,10 +21,24 @@ def _read_samples(path: Path) -> list[float]:
     return samples
 
 
+def _read_benchmark_samples(path: Path) -> list[float]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or not isinstance(
+        payload.get("samples_ns_per_operation"), list
+    ):
+        raise ValueError(
+            f"{path}: expected benchmark-harness samples_ns_per_operation"
+        )
+    return payload["samples_ns_per_operation"]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Summarize timing samples")
     parser.add_argument("samples", nargs="*", type=float)
     parser.add_argument("--baseline-file", type=Path, help="one baseline sample per line")
+    parser.add_argument(
+        "--baseline-benchmark", type=Path, help="benchmark-harness JSON baseline"
+    )
     candidate_source = parser.add_mutually_exclusive_group()
     candidate_source.add_argument(
         "--candidate",
@@ -35,6 +49,9 @@ def main() -> None:
     candidate_source.add_argument(
         "--candidate-file", type=Path, help="one candidate sample per line"
     )
+    candidate_source.add_argument(
+        "--candidate-benchmark", type=Path, help="benchmark-harness JSON candidate"
+    )
     parser.add_argument(
         "--practical-threshold",
         type=float,
@@ -42,20 +59,34 @@ def main() -> None:
         help="relative median and p95 change treated as material (default: 0.05)",
     )
     args = parser.parse_args()
-    if bool(args.samples) == bool(args.baseline_file):
-        parser.error("provide baseline samples or --baseline-file, but not both")
-    try:
-        baseline_samples = (
-            _read_samples(args.baseline_file) if args.baseline_file else args.samples
+    baseline_sources = sum(
+        (bool(args.samples), bool(args.baseline_file), bool(args.baseline_benchmark))
+    )
+    if baseline_sources != 1:
+        parser.error(
+            "provide one baseline source: samples, --baseline-file, or --baseline-benchmark"
         )
+    try:
+        if args.baseline_benchmark:
+            baseline_samples = _read_benchmark_samples(args.baseline_benchmark)
+        elif args.baseline_file:
+            baseline_samples = _read_samples(args.baseline_file)
+        else:
+            baseline_samples = args.samples
         baseline = summarize(baseline_samples)
-        if args.candidate is None and args.candidate_file is None:
+        if (
+            args.candidate is None
+            and args.candidate_file is None
+            and args.candidate_benchmark is None
+        ):
             payload = asdict(baseline)
         else:
-            candidate_samples = (
-                _read_samples(args.candidate_file)
-                if args.candidate_file else args.candidate
-            )
+            if args.candidate_benchmark:
+                candidate_samples = _read_benchmark_samples(args.candidate_benchmark)
+            elif args.candidate_file:
+                candidate_samples = _read_samples(args.candidate_file)
+            else:
+                candidate_samples = args.candidate
             candidate = summarize(candidate_samples)
             payload = {
                 "baseline": asdict(baseline),
