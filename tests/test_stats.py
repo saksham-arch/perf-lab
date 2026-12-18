@@ -11,6 +11,22 @@ from perf_lab.__main__ import main
 
 
 class SummaryTests(unittest.TestCase):
+    def test_cli_reads_baseline_samples_from_stdin(self) -> None:
+        output = StringIO()
+        with patch("sys.argv", ["perf-lab", "--baseline-file", "-"]), patch(
+            "sys.stdin", StringIO("10\n12\n")
+        ), redirect_stdout(output):
+            main()
+        self.assertEqual(json.loads(output.getvalue())["median"], 11)
+
+    def test_cli_rejects_two_stdin_sample_sources(self) -> None:
+        errors = StringIO()
+        with patch(
+            "sys.argv", ["perf-lab", "--baseline-file", "-", "--candidate-file", "-"]
+        ), redirect_stderr(errors), self.assertRaises(SystemExit):
+            main()
+        self.assertIn("cannot both read from stdin", errors.getvalue())
+
     def test_cli_compares_benchmark_harness_json(self) -> None:
         with TemporaryDirectory() as directory:
             baseline = Path(directory) / "before.json"

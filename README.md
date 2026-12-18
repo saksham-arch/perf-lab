@@ -11,6 +11,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 PYTHONPATH=src python3 -m perf_lab 0.101 0.099 0.105 0.100
 PYTHONPATH=src python3 -m perf_lab 0.101 0.099 0.105 0.100 --candidate 0.098 0.097 0.101 0.099
 PYTHONPATH=src python3 -m perf_lab --baseline-file before.txt --candidate-file after.txt
+cat before.txt | PYTHONPATH=src python3 -m perf_lab --baseline-file -
 PYTHONPATH=src python3 -m perf_lab --baseline-benchmark before.json --candidate-benchmark after.json
 ```
 
@@ -18,6 +19,8 @@ Sample files contain one numeric measurement per line; blank lines are ignored.
 Provide either positional baseline values or `--baseline-file`. Use either
 `--candidate` or `--candidate-file` for a comparison. Keep the same unit in both
 files and retain the original samples when interpreting a comparison.
+Use `-` for either text sample file to read standard input. A comparison
+cannot read both runs from the same input stream.
 `--baseline-benchmark` and `--candidate-benchmark` read the
 `samples_ns_per_operation` arrays from `benchmark-harness` JSON output. These
 values are nanoseconds per operation, including batch loop and timer overhead.

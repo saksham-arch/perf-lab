@@ -2,13 +2,15 @@ import argparse
 from dataclasses import asdict
 import json
 from pathlib import Path
+import sys
 
 from .stats import compare_summaries, summarize
 
 
 def _read_samples(path: Path) -> list[float]:
     samples = []
-    with path.open(encoding="utf-8") as source:
+    source = sys.stdin if path == Path("-") else path.open(encoding="utf-8")
+    try:
         for line_number, line in enumerate(source, start=1):
             if not line.strip():
                 continue
@@ -18,6 +20,9 @@ def _read_samples(path: Path) -> list[float]:
                 raise ValueError(
                     f"{path}: line {line_number} is not a numeric sample"
                 ) from error
+    finally:
+        if source is not sys.stdin:
+            source.close()
     return samples
 
 
@@ -66,6 +71,8 @@ def main() -> None:
         parser.error(
             "provide one baseline source: samples, --baseline-file, or --baseline-benchmark"
         )
+    if args.baseline_file == Path("-") and args.candidate_file == Path("-"):
+        parser.error("baseline and candidate cannot both read from stdin")
     try:
         if args.baseline_benchmark:
             baseline_samples = _read_benchmark_samples(args.baseline_benchmark)
