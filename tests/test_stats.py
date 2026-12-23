@@ -11,6 +11,14 @@ from perf_lab.__main__ import main
 
 
 class SummaryTests(unittest.TestCase):
+    def test_cli_identifies_non_finite_sample_line(self) -> None:
+        errors = StringIO()
+        with patch("sys.argv", ["perf-lab", "--baseline-file", "-"]), patch(
+            "sys.stdin", StringIO("10\nnan\n")
+        ), redirect_stderr(errors), self.assertRaises(SystemExit):
+            main()
+        self.assertIn("line 2 must be finite and non-negative", errors.getvalue())
+
     def test_cli_reads_baseline_samples_from_stdin(self) -> None:
         output = StringIO()
         with patch("sys.argv", ["perf-lab", "--baseline-file", "-"]), patch(

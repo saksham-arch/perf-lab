@@ -1,6 +1,7 @@
 import argparse
 from dataclasses import asdict
 import json
+from math import isfinite
 from pathlib import Path
 import sys
 
@@ -15,11 +16,16 @@ def _read_samples(path: Path) -> list[float]:
             if not line.strip():
                 continue
             try:
-                samples.append(float(line.strip()))
+                value = float(line.strip())
             except ValueError as error:
                 raise ValueError(
                     f"{path}: line {line_number} is not a numeric sample"
                 ) from error
+            if not isfinite(value) or value < 0:
+                raise ValueError(
+                    f"{path}: line {line_number} must be finite and non-negative"
+                )
+            samples.append(value)
     finally:
         if source is not sys.stdin:
             source.close()

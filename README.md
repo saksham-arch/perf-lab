@@ -16,6 +16,7 @@ PYTHONPATH=src python3 -m perf_lab --baseline-benchmark before.json --candidate-
 ```
 
 Sample files contain one numeric measurement per line; blank lines are ignored.
+Invalid, negative, or non-finite file samples report their line number.
 Provide either positional baseline values or `--baseline-file`. Use either
 `--candidate` or `--candidate-file` for a comparison. Keep the same unit in both
 files and retain the original samples when interpreting a comparison.
